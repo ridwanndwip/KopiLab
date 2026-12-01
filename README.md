@@ -1,7 +1,7 @@
 # Kopi Lab SPA (React + Vite + Tailwind)
 
 Snippet GTM (`GTM-5CZM33JH`) dipasang **sekali** di `index.html`. Ganti ID bila perlu (2 tempat: script dan noscript).
-Belum ada event dataLayer yang dipasang di kode (sengaja dikosongkan untuk dipasang sendiri). Titik awal: `src/lib/dl.js` (`usePage`, dipanggil tiap halaman, cocok untuk pageview virtual SPA). Panel inspector dataLayer (`src/DlPanel.jsx`) tetap aktif untuk melihat isi dataLayer.
+Event dataLayer sudah dipasang sesuai `TRACKING_PLAN.md`. Seluruh helper ada di `src/lib/dl.js` (`track`, `usePage`, `usePageReached`, `useScrollDepth`, `useYouTubePlay`). Panel inspector dataLayer (`src/DlPanel.jsx`) tetap aktif untuk melihat isi dataLayer.
 
 ## Deploy ke Netlify
 Sudah ada `netlify.toml` (build: `npm run build`, publish: `dist`, plus redirect SPA). Import repo dari GitHub, tanpa setting tambahan.

@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { simple, carousels, textSubs, mediaSubs, audioSubs, puzzles } from '../data.js'
 import { Grid, Hero, Modal } from '../Card.jsx'
-import { usePage, dl } from '../lib/dl.js'
+import { usePage, usePageReached, track, contentMeta } from '../lib/dl.js'
 
 export function SimpleList() {
   usePage('SimpleEng', 'simple_list')
@@ -15,7 +15,7 @@ export function SimpleList() {
 
 function Carousel({ item }) {
   const [i, setI] = useState(0), n = item.slides.length
-  const go = (k) => { const x = (k + n) % n; setI(x); dl({ event: 'carousel_slide', carousel_id: item.slug, slide_index: x + 1 }) }
+  const go = (k) => { const x = (k + n) % n; if (x === i) return; setI(x); track('carousel_tracking', { ...contentMeta(item), content_progress: x === 0 ? 'start' : x === n - 1 ? 'swipe_end' : `swipe_${x + 1}` }) }
   const s = item.slides[i]
   return (
     <div id="carousel" aria-roledescription="carousel">
@@ -42,8 +42,7 @@ function Submission({ item }) {
     if (accept !== 'text' && !(file && file.size)) return setErr('Lampirkan file dulu.')
     if (accept !== 'text' && !file.type.startsWith(accept.replace('*', ''))) return setErr('Jenis file tidak sesuai.')
     setErr('')
-    // Tidak mengirim nama/email ke dataLayer (data pribadi)
-    dl({ event: 'submission_success', submission_type: item.type, submission_id: item.slug, event_goal: f.get('goal'), user_city: f.get('city') })
+    // Sengaja TIDAK ada data form (nama/email/kota/tulisan) di dataLayer: data pribadi
     navigate(`/simple_engagement/${item.type}/${item.slug}/thank_you`, { state: { event: item.event } })
   }
   return (
@@ -57,7 +56,7 @@ function Submission({ item }) {
       {accept === 'text' ? <label className="field">Tulisanmu<textarea name="text" rows="8" required /></label>
         : <label className="field">Lampirkan {KIND[item.type][1].toLowerCase()}<input name="file" type="file" accept={accept} /></label>}
       {err && <p role="alert" className="text-red-700 font-semibold">{err}</p>}
-      <button id="btn-submit" className="btn btn-primary w-fit" type="submit">Kirim</button>
+      <button id="btn-submit" className="btn btn-primary w-fit" type="submit" onClick={() => track('clicked_submit_submission', contentMeta(item))}>Kirim</button>
     </form>
   )
 }
@@ -66,7 +65,9 @@ export function SubmissionThankYou() {
   const { type, slug } = useParams()
   const { state } = useLocation()
   const item = simple.find((x) => x.type === type && x.slug === slug)
-  usePage('Terima Kasih', 'submission_thank_you', { submission_type: type, submission_id: slug })
+  usePage('Terima Kasih', 'submission_thank_you')
+  // Hanya jika datang dari form (state ada); membuka URL thank_you langsung tidak dihitung sukses
+  useEffect(() => { if (item && state) track('page_reached_success_submit', contentMeta(item)) }, [item?.slug])
   return (
     <div id="submission-thanks" className="card p-8 text-center">
       <h1 className="text-3xl mb-2">Terima kasih! 🎉</h1>
@@ -95,7 +96,7 @@ function Puzzle({ item }) {
     const z = t.indexOf(0), ok = [idx - 3, idx + 3, idx - 1, idx + 1].includes(z) && !(Math.abs(idx - z) === 1 && Math.floor(idx / 3) !== Math.floor(z / 3))
     if (!ok || won) return
     const n = [...t]; [n[idx], n[z]] = [n[z], n[idx]]; setT(n); setMoves(moves + 1)
-    if (n.join() === solved.join()) { setWon(true); dl({ event: 'puzzle_win', puzzle_id: item.slug, moves: moves + 1 }) }
+    if (n.join() === solved.join()) { setWon(true); track('page_reached_finished_simple_engagement', contentMeta(item)) }
   }
   const reset = () => { setT(scramble()); setMoves(0); setWon(false) }
   return (<div>
@@ -111,7 +112,8 @@ function Puzzle({ item }) {
 export function SimpleDetail() {
   const { type, slug } = useParams()
   const item = simple.find((x) => x.type === type && x.slug === slug)
-  usePage(item?.title || 'Tidak ditemukan', `simple_${type}`, { content_id: slug })
+  usePage(item?.title || 'Tidak ditemukan', `simple_${type}`)
+  usePageReached('page_reached_simple_engagement', item)
   if (!item) return <><h1 className="text-3xl">Halaman tidak ditemukan</h1><Link to="/simple_engagement" className="btn mt-4">Kembali</Link></>
   return (<>
     <Link to="/simple_engagement" className="text-blue font-semibold">← SimpleEng</Link>

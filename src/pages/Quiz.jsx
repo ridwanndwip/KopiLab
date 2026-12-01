@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { quizzes, shuffle } from '../data.js'
 import { Grid, Hero } from '../Card.jsx'
-import { usePage, dl } from '../lib/dl.js'
+import { usePage, usePageReached, track, contentMeta } from '../lib/dl.js'
 
 export function QuizList() {
   usePage('Quiz', 'quiz_list')
@@ -12,7 +12,8 @@ export function QuizList() {
 export function QuizDetail() {
   const { cat, slug } = useParams()
   const quiz = quizzes.find((q) => q.cat === cat && q.slug === slug)
-  usePage(quiz?.title || 'Tidak ditemukan', 'quiz_play', { quiz_id: slug })
+  usePage(quiz?.title || 'Tidak ditemukan', 'quiz_play')
+  usePageReached('page_reached_quiz_engagement', quiz)
   if (!quiz) return <><h1 className="text-3xl">Quiz tidak ditemukan</h1><Link to="/quiz" className="btn mt-4">Kembali</Link></>
   return <Play key={slug} quiz={quiz} />
 }
@@ -25,10 +26,9 @@ function Play({ quiz }) {
   const answer = (o) => {
     if (pick) return
     setPick(o); const ok = o === q.c; if (ok) setScore(score + 1)
-    dl({ event: 'quiz_answer', quiz_id: quiz.slug, question_no: i + 1, is_correct: ok })
   }
   const next = () => {
-    if (i + 1 === qs.length) { setFin(true); dl({ event: 'quiz_complete', quiz_id: quiz.slug, score, total: qs.length }) } else { setI(i + 1); setPick(null) }
+    if (i + 1 === qs.length) { setFin(true); track('page_reached_finished_quiz_engagement', contentMeta(quiz)) } else { setI(i + 1); setPick(null) }
   }
   return (<div className="max-w-xl">
     <Link to="/quiz" className="text-blue font-semibold">← Quiz</Link>
